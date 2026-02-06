@@ -483,6 +483,7 @@
 
         $('#modalDataSAT').on('hidden.bs.modal', function(){
             dtProcessLists.clear().draw();
+            $('#txtSATId').val('');
             $('#operationLine').val('').trigger('change');
             $('#assemblyLine').val('').trigger('change');
             modalCloseResetForm($('#formDataSAT')[0], 'modalDataSAT');
