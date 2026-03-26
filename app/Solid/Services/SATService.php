@@ -606,54 +606,53 @@ class SATService implements SATServiceInterface
     public function saveSatProcessObs(array $data){
 
         DB::beginTransaction();
-        $file     = $data['attachment'];
-        $file_name = null;
-        try{
-            // $file->getClientOriginalName()
-            if(!is_null($file)){
-                $file_name = $file->getClientOriginalName();
-                Storage::putFileAs('public/file_attachments', $file, $data['id'].".".$file->getClientOriginalExtension());
+        $file = $data['attachment'] ?? null;
+        $fileName = null;
+        try {
+            // Handle file upload if present
+            if ($file) {
+                $fileName = $file->getClientOriginalName();
+                Storage::putFileAs('public/file_attachments', $file, $data['id'] . '.' . $file->getClientOriginalExtension());
             }
 
-            $observation_data = json_decode($data['observations'], true);
-
+            $observationData = json_decode($data['observations'], true);
             $original = $this->satProcessRepository->find($data['id']);
-             // 🔹 Loop through each observation
 
-            // return response()->json([
-            //     'observation_data' => $observation_data,
-            //     'original' => $original,
-            //     'data_id' => $data['id']
-            // ], 500);
-            foreach ($observation_data as $index => $obs) {
-
-                $update_array = [
+            // Helper to build update array for each observation
+            $buildUpdateArray = function ($obs) use ($fileName) {
+                return [
                     'operator_name' => $obs['operator'] ?? null,
-                    'attachment'    => $file_name,
-                    'obs_1'         => $obs['obs1'] == "" ? null : $obs['obs1'],
-                    'obs_2'         => $obs['obs2'] == "" ? null : $obs['obs2'],
-                    'obs_3'         => $obs['obs3'] == "" ? null : $obs['obs3'],
-                    'obs_4'         => $obs['obs4'] == "" ? null : $obs['obs4'],
-                    'obs_5'         => $obs['obs5'] == "" ? null : $obs['obs5'],
+                    'attachment'    => $fileName,
+                    'obs_1'         => ($obs['obs1'] ?? '') === '' ? null : $obs['obs1'],
+                    'obs_2'         => ($obs['obs2'] ?? '') === '' ? null : $obs['obs2'],
+                    'obs_3'         => ($obs['obs3'] ?? '') === '' ? null : $obs['obs3'],
+                    'obs_4'         => ($obs['obs4'] ?? '') === '' ? null : $obs['obs4'],
+                    'obs_5'         => ($obs['obs5'] ?? '') === '' ? null : $obs['obs5'],
                     'updated_at'    => now(),
                     'updated_by'    => session('rapidx_id'),
                 ];
+            };
+
+            // Only delete once before inserting new observations (except the first)
+            if (count($observationData) > 1) {
+                $deleteArray = [
+                    '<>:id' => $data['id'],
+                    'sat_header_id' => $original->sat_header_id,
+                    'process_name' => $original->process_name
+                ];
+                $this->satProcessRepository->delete($deleteArray);
+            }
+
+            foreach ($observationData as $index => $obs) {
+                $updateArray = $buildUpdateArray($obs);
 
                 if ($index === 0) {
-                    // 🔸 Update the first record
-                    $result = $this->satProcessRepository->update($update_array, $data['id']);
+                    // Update the first record
+                    $this->satProcessRepository->update($updateArray, $data['id']);
                 } else {
-
-                    // 🔸 Copy the original and insert a new record
-
-                    $delete_array = array(
-                        '<>:id' => $data['id'],
-                        'sat_header_id' => $original->sat_header_id,
-                        'process_name' => $original->process_name
-                    );
-                    $this->satProcessRepository->delete($delete_array);
+                    // For subsequent observations, just insert a new one
                     $new = $original->replicate();
-                    foreach ($update_array as $key => $value) {
+                    foreach ($updateArray as $key => $value) {
                         $new->{$key} = $value;
                     }
                     $new->created_at = now();
@@ -664,26 +663,9 @@ class SATService implements SATServiceInterface
                 }
             }
 
-            // $update_array = array(
-            //     'operator_name' => $data['operator'],
-            //     'attachment'    => $file_name,
-            //     'obs_1'         => $data['obs1'],
-            //     'obs_2'         => $data['obs2'],
-            //     'obs_3'         => $data['obs3'],
-            //     'obs_4'         => $data['obs4'],
-            //     'obs_5'         => $data['obs5'],
-            //     'updated_at'    => NOW(),
-            //     'updated_by'    => session('rapidx_id'),
-            // );
-
-            // Code for multiple user
-            // $result = $this->satProcessRepository->update($update_array, $data['id']);
             DB::commit();
-
-            return response()->json([
-                'result' => true,
-            ]);
-        }catch(Exemption $e){
+            return response()->json(['result' => true]);
+        } catch (Exception $e) {
             DB::rollback();
             return $e;
         }
