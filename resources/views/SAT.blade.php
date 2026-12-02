@@ -360,6 +360,7 @@
             "processing" : true,
             "searching" : false,
             "paging" : false,
+            "ordering": false,
             "columns": [
                 { 
                     "data": "data",

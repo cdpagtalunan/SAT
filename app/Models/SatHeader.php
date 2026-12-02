@@ -12,7 +12,7 @@ class SatHeader extends Model
     use HasFactory;
 
     public function satProcessDetails(){
-        return $this->hasMany(SatProcess::class, 'sat_header_id', 'id');
+        return $this->hasMany(SatProcess::class, 'sat_header_id', 'id')->whereNull('deleted_at');
     }
 
     public function sat_details_process(){

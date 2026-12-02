@@ -414,7 +414,10 @@ class SATService implements SATServiceInterface
     public function dtGetProcessForObservation(int $id)
     {
         $relations = ['rapidxUserDetails'];
-        $conditions = ['sat_header_id' => $id];
+        $conditions = [
+            'sat_header_id' => $id,
+            'deleted_at' => null
+        ];
 
         $sat_processes = $this->satProcessRepository
             ->getWithRelationsConditions($relations, $conditions)

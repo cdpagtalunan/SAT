@@ -55,7 +55,7 @@ Route::middleware('verifySession')->group(function(){
         Route::post('/delete_dropdown_item', 'deleteDropdownItem')->name('delete_dropdown_item');
     });
 
-    Route::controller(SATController::class)->group(function(){
+Route::controller(SATController::class)->group(function(){
         Route::get('/get_dropdown_data', 'getDropdownData')->name('get_dropdown_data');
         Route::post('/save_sat', 'saveSAT')->name('save_sat');
         Route::get('/dt_get_sat', 'dtGetSat')->name('dt_get_sat');
